@@ -1,5 +1,7 @@
 print("Machine Learning projekat inicijalizovan.")
 
+import matplotlib
+matplotlib.use("TkAgg")
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -24,6 +26,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.neural_network import MLPClassifier
 
 
 df = pd.read_csv(
@@ -59,6 +62,7 @@ plt.title("Heart Disease Distribution (0 = No, 1 = Yes)")
 plt.xlabel("Heart Disease")
 plt.ylabel("Count")
 plt.show()
+plt.close()
 
 num_features = ["age", "cholesterol", "bp"]
 
@@ -75,6 +79,7 @@ for col in num_features:
     plt.xlabel(col)
     plt.ylabel("Count")
     plt.show()
+    plt.close()
 
 cat_features = ["sex", "diabetes"]
 
@@ -84,6 +89,7 @@ for col in cat_features:
     plt.title(f"Average Heart Disease Rate by {col}")
     plt.ylabel("Mean Heart Disease (1 = Yes)")
     plt.show()
+    plt.close()
 
 print("\nCorrelation matrix:")
 print(df.corr())
@@ -93,6 +99,7 @@ corr = df.corr()
 sns.heatmap(corr, annot=True, fmt=".2f", cmap="coolwarm")
 plt.title("Correlation Heatmap")
 plt.show()
+plt.close()
 
 print("\nPreparing data for model training:")
 
@@ -149,6 +156,7 @@ disp = ConfusionMatrixDisplay(
 disp.plot(cmap="Blues")
 plt.title("Confusion Matrix - Logistic Regression")
 plt.show()
+plt.close()
 
 # Initialize and train Random Forest
 rf = RandomForestClassifier(n_estimators=100, random_state=42)
@@ -176,6 +184,7 @@ disp_rf = ConfusionMatrixDisplay(
 disp_rf.plot(cmap="Greens")
 plt.title("Confusion Matrix - Random Forest")
 plt.show()
+plt.close()
 
 print("\nK-Nearest Neighbors results:")
 
@@ -217,6 +226,7 @@ disp_knn = ConfusionMatrixDisplay(
 disp_knn.plot(cmap="Oranges")
 plt.title("Confusion Matrix - KNN")
 plt.show()
+plt.close()
 
 print("\nDecision Tree results:")
 
@@ -262,6 +272,43 @@ disp_dt = ConfusionMatrixDisplay(
 disp_dt.plot(cmap="Purples")
 plt.title("Confusion Matrix - Decision Tree")
 plt.show()
+plt.close()
+
+# Neural Network
+print("\nNeural Network results:")
+
+nn = MLPClassifier(
+    hidden_layer_sizes=(50,),
+    solver="lbfgs",
+    max_iter=2000,
+    random_state=42
+)
+
+nn.fit(X_train, y_train)
+
+y_pred_nn = nn.predict(X_test)
+y_proba_nn = nn.predict_proba(X_test)[:, 1]
+
+print("\nClassification Report:")
+print(classification_report(y_test, y_pred_nn, zero_division=0))
+
+print("Accuracy:", accuracy_score(y_test, y_pred_nn))
+print("Precision:", precision_score(y_test, y_pred_nn))
+print("Recall:", recall_score(y_test, y_pred_nn))
+print("F1 Score:", f1_score(y_test, y_pred_nn))
+print("AUC-ROC:", roc_auc_score(y_test, y_proba_nn))
+
+cm_nn = confusion_matrix(y_test, y_pred_nn)
+
+disp_nn = ConfusionMatrixDisplay(
+    confusion_matrix=cm_nn,
+    display_labels=["No Disease", "Disease"]
+)
+
+disp_nn.plot(cmap="Oranges")
+plt.title("Confusion Matrix - Neural Network")
+plt.show()
+plt.close()
 
 print("\nGenerating learning curves:")
 
@@ -281,6 +328,15 @@ models_for_learning_curves = {
     "Random Forest": RandomForestClassifier(
         n_estimators=100,
         random_state=42
+    ),
+    "Neural Network": make_pipeline(
+        StandardScaler(),
+        MLPClassifier(
+            hidden_layer_sizes=(50,),
+            solver="lbfgs",
+            max_iter=2000,
+            random_state=42
+        )
     )
 }
 
@@ -321,6 +377,7 @@ for model_name, model_for_curve in models_for_learning_curves.items():
     plt.grid(True)
     plt.tight_layout()
     plt.show()
+    plt.close()
 
 print("\nFeature importance analysis:")
 
@@ -347,6 +404,7 @@ plt.xlabel("Coefficient")
 plt.ylabel("Feature")
 plt.tight_layout()
 plt.show()
+plt.close()
 
 # Random Forest feature importance
 rf_importance = pd.Series(
@@ -367,6 +425,7 @@ plt.xlabel("Importance Score")
 plt.ylabel("Feature")
 plt.tight_layout()
 plt.show()
+plt.close()
 
 print("\nFinal model comparison:")
 
@@ -375,37 +434,43 @@ model_comparison = pd.DataFrame({
         "Logistic Regression",
         "KNN",
         "Decision Tree",
-        "Random Forest"
+        "Random Forest",
+        "Neural Network"
     ],
     "Accuracy": [
         accuracy_score(y_test, y_pred),
         accuracy_score(y_test, y_pred_knn),
         accuracy_score(y_test, y_pred_dt),
-        accuracy_score(y_test, y_pred_rf)
+        accuracy_score(y_test, y_pred_rf),
+        accuracy_score(y_test, y_pred_nn)
     ],
     "Precision": [
         precision_score(y_test, y_pred, zero_division=0),
         precision_score(y_test, y_pred_knn, zero_division=0),
         precision_score(y_test, y_pred_dt, zero_division=0),
-        precision_score(y_test, y_pred_rf, zero_division=0)
+        precision_score(y_test, y_pred_rf, zero_division=0),
+        precision_score(y_test, y_pred_nn, zero_division=0)
     ],
     "Recall": [
         recall_score(y_test, y_pred, zero_division=0),
         recall_score(y_test, y_pred_knn, zero_division=0),
         recall_score(y_test, y_pred_dt, zero_division=0),
-        recall_score(y_test, y_pred_rf, zero_division=0)
+        recall_score(y_test, y_pred_rf, zero_division=0),
+        recall_score(y_test, y_pred_nn, zero_division=0)
     ],
     "F1 Score": [
         f1_score(y_test, y_pred, zero_division=0),
         f1_score(y_test, y_pred_knn, zero_division=0),
         f1_score(y_test, y_pred_dt, zero_division=0),
-        f1_score(y_test, y_pred_rf, zero_division=0)
+        f1_score(y_test, y_pred_rf, zero_division=0),
+        f1_score(y_test, y_pred_nn, zero_division=0)
     ],
     "AUC-ROC": [
         roc_auc_score(y_test, y_proba),
         roc_auc_score(y_test, y_proba_knn),
         roc_auc_score(y_test, y_proba_dt),
-        roc_auc_score(y_test, y_proba_rf)
+        roc_auc_score(y_test, y_proba_rf),
+        roc_auc_score(y_test, y_proba_nn)
     ]
 })
 
@@ -433,6 +498,7 @@ plt.xticks(rotation=15)
 plt.legend(loc="lower right")
 plt.tight_layout()
 plt.show()
+plt.close()
 
 print("\nMisclassification error analysis:")
 
@@ -440,7 +506,8 @@ predictions_by_model = {
     "Logistic Regression": y_pred,
     "KNN": y_pred_knn,
     "Decision Tree": y_pred_dt,
-    "Random Forest": y_pred_rf
+    "Random Forest": y_pred_rf,
+    "Neural Network": y_pred_nn
 }
 
 best_predictions = predictions_by_model[best_model_name]
